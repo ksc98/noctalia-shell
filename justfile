@@ -173,6 +173,13 @@ restart:
     if [[ -d "$hypr_dir" ]]; then
         export HYPRLAND_INSTANCE_SIGNATURE="$(ls -t "$hypr_dir" | head -1)"
     fi
+    # Run from outside the session (a background agent, ssh), WAYLAND_DISPLAY is unset and
+    # the new instance dies with "failed to connect to Wayland display". Use the live socket.
+    if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+        for s in "/run/user/$(id -u)"/wayland-[0-9]*; do
+            [[ -S "$s" ]] && { export WAYLAND_DISPLAY="${s##*/}"; break; }
+        done
+    fi
     # Started from a terminal, noctalia sits outside the login session (logind GetSessionByPID
     # fails), so its session lock monitor stays off. Borrow the compositor's XDG_SESSION_ID.
     hpid="$(pgrep -o -x Hyprland.patche || pgrep -o -x Hyprland || pgrep -o -x niri || true)"
