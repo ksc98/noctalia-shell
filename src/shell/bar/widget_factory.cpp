@@ -78,6 +78,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <format>
 #include <memory>
 #include <string>
@@ -318,36 +319,36 @@ std::unique_ptr<Widget> WidgetFactory::create(
             );
           }},
       {"sysmon_cores", [](const WidgetFactory& f, const BuiltinWidgetContext& context) {
-            const WidgetConfig* wc = context.config;
-            const int barWidth = static_cast<int>(wc != nullptr ? wc->getInt("bar_width", 3) : 3);
-            const int gap = static_cast<int>(wc != nullptr ? wc->getInt("gap", 1) : 1);
-            const int vPadding = static_cast<int>(wc != nullptr ? wc->getInt("v_padding", 6) : 6);
-            const bool showBorder = wc != nullptr ? wc->getBool("show_border", true) : true;
-            const bool showSystem = wc != nullptr ? wc->getBool("show_system", true) : true;
-            const bool smoothing = wc != nullptr ? wc->getBool("smoothing", true) : true;
-            const ColorSpec systemColor = wc != nullptr
-                ? wc->getColorSpec(
+            const WidgetConfig* cfg = context.config;
+            const int barWidth = cfg != nullptr ? static_cast<int>(std::llround(cfg->getDouble("bar_width", 3))) : 3;
+            const int gap = cfg != nullptr ? static_cast<int>(std::llround(cfg->getDouble("gap", 1))) : 1;
+            const int vPadding = cfg != nullptr ? static_cast<int>(std::llround(cfg->getDouble("v_padding", 6))) : 6;
+            const bool showBorder = cfg != nullptr ? cfg->getBool("show_border", true) : true;
+            const bool showSystem = cfg != nullptr ? cfg->getBool("show_system", true) : true;
+            const bool smoothing = cfg != nullptr ? cfg->getBool("smoothing", true) : true;
+            const ColorSpec systemColor = cfg != nullptr
+                ? cfg->getColorSpec(
                       "system_color", colorSpecFromRole(ColorRole::Error),
                       "widget." + context.name + ".system_color"
                   )
                 : colorSpecFromRole(ColorRole::Error);
-            const ColorSpec borderColor = wc != nullptr
-                ? wc->getColorSpec(
+            const ColorSpec borderColor = cfg != nullptr
+                ? cfg->getColorSpec(
                       "border_color", colorSpecFromRole(ColorRole::OutlineVariant),
                       "widget." + context.name + ".border_color"
                   )
                 : colorSpecFromRole(ColorRole::OutlineVariant);
             SysmonCoresWidget::TempLine tempLine;
             tempLine.color = colorSpecFromRole(ColorRole::Primary);
-            if (wc != nullptr) {
-              tempLine.sensor = wc->getString("temp_line_sensor", "");
-              tempLine.label = wc->getString("temp_line_label", "Temp");
-              tempLine.windowSeconds = static_cast<int>(wc->getInt("temp_line_window", 3600));
-              tempLine.intervalSeconds = static_cast<int>(wc->getInt("temp_line_interval", 15));
-              tempLine.minC = wc->getDouble("temp_line_min", 20.0);
-              tempLine.maxC = wc->getDouble("temp_line_max", 45.0);
-              tempLine.width = wc->getDouble("temp_line_width", 0.3);
-              tempLine.color = wc->getColorSpec(
+            if (cfg != nullptr) {
+              tempLine.sensor = cfg->getString("temp_line_sensor", "");
+              tempLine.label = cfg->getString("temp_line_label", "Temp");
+              tempLine.windowSeconds = static_cast<int>(std::llround(cfg->getDouble("temp_line_window", 3600)));
+              tempLine.intervalSeconds = static_cast<int>(std::llround(cfg->getDouble("temp_line_interval", 15)));
+              tempLine.minC = cfg->getDouble("temp_line_min", 20.0);
+              tempLine.maxC = cfg->getDouble("temp_line_max", 45.0);
+              tempLine.width = cfg->getDouble("temp_line_width", 0.3);
+              tempLine.color = cfg->getColorSpec(
                   "temp_line_color", tempLine.color, "widget." + context.name + ".temp_line_color"
               );
             }
