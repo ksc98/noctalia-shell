@@ -203,6 +203,17 @@ restart:
         sid="$(tr '\0' '\n' < "/proc/$hpid/environ" | sed -n 's/^XDG_SESSION_ID=//p')"
         [[ -n "$sid" ]] && export XDG_SESSION_ID="$sid"
     fi
+    # After an NVIDIA upgrade the loaded kernel module is older than the userspace until a
+    # reboot: a fresh instance can't load the NVIDIA EGL driver and renders the whole bar on
+    # llvmpipe (most of a core). Keep the running instance instead. NOCTALIA_FORCE_RESTART=1
+    # restarts anyway.
+    if [[ -z "${NOCTALIA_FORCE_RESTART:-}" ]] && command -v nvidia-smi >/dev/null; then
+        smi="$(nvidia-smi -L 2>&1 || true)"
+        if [[ "$smi" == *"version mismatch"* ]]; then
+            echo "not restarting: NVIDIA kernel module $(cat /sys/module/nvidia/version 2>/dev/null) is older than its userspace; reboot first (NOCTALIA_FORCE_RESTART=1 overrides)" >&2
+            exit 1
+        fi
+    fi
     pkill -x noctalia || true
     # Graceful shutdown takes >1s; starting too early exits "noctalia is already running".
     for _ in $(seq 1 40); do pgrep -x noctalia >/dev/null || break; sleep 0.25; done
